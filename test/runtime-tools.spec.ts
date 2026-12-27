@@ -189,6 +189,6 @@ describe('package', () => {
     expect(pkg['name']).toBe('dsh-claim-verify')
     expect(pkg['version']).toBe(VERSION)
     expect(pkg['author']).toBe('PerryLink contributors')
-    expect(pkg['dsh']).toEqual({ manifestVersion: 1, bundle: { patch: './cordis.patch.yml' } })
+    expect(pkg['dsh']).toEqual({ manifestVersion: 1, bundle: { patch: './cordis.patch.yml' }, capabilities: ['tools:register'] })
   })
 })

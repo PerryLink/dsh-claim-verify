@@ -35,6 +35,7 @@ export function makeClaimBindTool(runtime: ClaimCheckRuntime) {
       '',
       'Reads the textual snapshot of the evidence from the REP store and applies the same deterministic checks as claim_check (verbatim span, numbers, labelled values, polarity/strength). The resulting claim + verdict are written to the same store.',
     ].join('\n'),
+    isConcurrencySafe: (args: unknown) => (args as { persist?: boolean } | undefined)?.persist === false,
     parameters: {
       claim: { type: 'string', required: true, description: 'The claim as written, including any quoted span.' },
       evidenceId: { type: 'string', required: true, description: 'Evidence id from the REP store.' },
@@ -51,7 +52,8 @@ export function makeClaimBindTool(runtime: ClaimCheckRuntime) {
         return [{ type: 'text', text: lines.join('\n') }]
       },
     },
-    async execute(args: unknown) {
+    async execute(args: unknown, exec?: { signal?: AbortSignal }) {
+      if (exec?.signal?.aborted) return { ok: false as const, error: { code: 'ABORTED', message: 'claim_bind cancelled' } }
       const request = args as Parameters<ClaimCheckRuntime['bind']>[0]
       try {
         const result = await runtime.bind(request)

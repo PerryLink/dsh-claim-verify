@@ -32,6 +32,7 @@ export function makeClaimReportTool() {
       '',
       'Pass the claim, the verdict and the checks returned by claim_check / claim_bind. Failed and warning checks become SARIF results; the Markdown states explicitly what the verdict does and does not mean.',
     ].join('\n'),
+    isConcurrencySafe: () => true,
     parameters: {
       claim: { type: 'string', required: true, description: 'The claim.' },
       verdict: { type: 'string', required: true, description: 'verified | unverified | insufficient | contradicted | disproven.' },
@@ -45,7 +46,8 @@ export function makeClaimReportTool() {
         return [{ type: 'text', text: result.markdown }]
       },
     },
-    async execute(args: unknown) {
+    async execute(args: unknown, exec?: { signal?: AbortSignal }) {
+      if (exec?.signal?.aborted) return { ok: false as const, error: { code: 'ABORTED', message: 'claim_report cancelled' } }
       const request = args as { claim?: string; verdict?: string; checks?: CheckResult[] }
       const claim = request.claim ?? ''
       const verdict = (request.verdict ?? 'insufficient') as Verdict

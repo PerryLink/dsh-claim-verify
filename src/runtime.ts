@@ -117,7 +117,7 @@ function mediaTypeOf(name: string): Snapshot['mediaType'] {
 export class ClaimCheckRuntime {
   readonly config: ResolvedConfig
 
-  readonly #service: EvidencePort | undefined
+  #service: EvidencePort | undefined
   readonly #now: () => Date
   #store: EvidenceStore | undefined
 
@@ -125,6 +125,11 @@ export class ClaimCheckRuntime {
     this.config = options.config
     this.#service = options.service
     this.#now = options.now ?? (() => new Date())
+  }
+
+  /** Bind or release the live `ctx.researchEvidence` service on Cordis reactive mount/unload. */
+  setService(service: EvidencePort | undefined): void {
+    this.#service = service
   }
 
   /** Current ISO timestamp. */

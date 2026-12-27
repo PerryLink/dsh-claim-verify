@@ -38,6 +38,7 @@ export function makeClaimCheckTool(runtime: ClaimCheckRuntime) {
       '',
       'Verdicts: `verified` (verbatim span + numbers agree), `disproven` (quote absent or labelled value contradicts), `contradicted` (negation/strength mismatch), `insufficient` (no verbatim span, or a number is missing — a paraphrase is NOT "supported" in v0.1). No embeddings, no model call: every verdict is recomputable from the two strings.',
     ].join('\n'),
+    isConcurrencySafe: (args: unknown) => (args as { persist?: boolean } | undefined)?.persist === false,
     parameters: {
       claim: { type: 'string', required: true, description: 'The claim as written, including any quoted span.' },
       text: { type: 'string', description: 'Source text (mutually exclusive with path).' },
@@ -59,7 +60,8 @@ export function makeClaimCheckTool(runtime: ClaimCheckRuntime) {
         return [{ type: 'text', text: lines.join('\n') }]
       },
     },
-    async execute(args: unknown) {
+    async execute(args: unknown, exec?: { signal?: AbortSignal }) {
+      if (exec?.signal?.aborted) return { ok: false as const, error: { code: 'ABORTED', message: 'claim_check cancelled' } }
       const request = args as Parameters<ClaimCheckRuntime['check']>[0]
       try {
         const result = await runtime.check(request)
