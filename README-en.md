@@ -1,66 +1,86 @@
 # dsh-claim-verify
 
-[![npm version](https://img.shields.io/npm/v/dsh-claim-verify?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-claim-verify)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
-[![dshfind downloads](https://dshfind.com/api/badge/PerryLink/dsh-claim-verify?metric=downloads)](https://dshfind.com/plugins/PerryLink/dsh-claim-verify?ref=badge)
+[简体中文](README.md) · [繁體中文](README-zh-TW.md) · [English](README-en.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
-[简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
+**Deterministic, byte-level claim verification against source text — checking verbatim spans, numbers, labelled values, polarity, and hedging.**
 
-**Deterministic claim support checking for DeepSeek Harness: verbatim quote spans, number matching, labelled-value contradiction, negation/hedging polarity against cited sentences, REP v1 records and SARIF output. Paraphrases are reported as insufficient.**
+- **Compatibility**: DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0` (adapted for `0.4.1-alpha.1` PTC default mode) · Node.js `^24.22.3 || >=26.13.1` · OS: Windows / macOS / Linux · License: Apache-2.0
 
-<!-- automd:compat -->
-> Compatibility: DSH `>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · License `Apache-2.0`
-<!-- /automd:compat -->
+![dsh-claim-verify real tool-result card in DeepSeek Harness Web UI](docs/assets/dsh-claim-verify-tool-card-2026-12-13.png)
 
-> Community plugin maintained by PerryLink (not affiliated with DeepSeek).
+## Overview
+
+`dsh-claim-verify` checks whether a cited source passage actually supports a written claim without relying on probabilistic LLM guessing. Every verdict is deterministic and recomputable from the source text alone.
+
+Paraphrases without matching verbatim spans or literals are reported as `insufficient` rather than `supported`; contradictory numbers, labelled statistics, negation polarity, or causal overstatements return `disproven` or `contradicted` with exact spans.
 
 ## Quick Start
 
-1. Install in your DSH profile:
+Install into your DeepSeek Harness profile:
 
 ```bash
 dsh plugin --profile <name> add dsh-claim-verify
 ```
 
-2. Verify the plugin is mounted:
+Use `claim_check` to verify a claim against a source excerpt, `claim_bind` to link existing `dsh-doc-anchor` or `dsh-cite-verify` REP evidence, and `claim_report` to export Markdown and SARIF 2.1.0 diagnostics.
 
-```bash
-# macOS / Linux
-dsh --profile <name> --dump-config | grep -A4 'perrylink-claim-check'
-# Windows PowerShell
-dsh --profile <name> --dump-config | Select-String 'perrylink-claim-check' -Context 0,4
-```
+## Core Capabilities
 
-3. Uninstall anytime:
+- **Verbatim Span Check**: Verifies that every quoted span in the claim appears verbatim in the source after whitespace and Unicode normalization.
+- **Numeric Literal Check**: Confirms that every number in the claim appears in the source with formatting tolerance (e.g., `2.50` matches `2.5`).
+- **Labelled-Value Contradiction Detection**: Flags mismatched labelled quantities (such as `d = 0.80` vs. `d = 0.45`) as `disproven` with both values shown.
+- **Negation Polarity Check**: Flags affirmative claims extracted from negated source sentences (e.g., `"not significant"`) as `contradicted`.
+- **Hedging & Causal Strength Check**: Flags associational or hedged findings (`"may be associated"`, `"preliminary"`) restated as causal proof (`"proves"`, `"demonstrates"`) as `contradicted`.
 
-```bash
-dsh plugin --profile <name> remove dsh-claim-verify
-```
+## How It Works
 
-### Try this first after install
+![dsh-claim-verify deterministic verification flow](docs/assets/dsh-claim-verify-flow-v5-light.svg)
 
-> Use dsh-claim-verify to run a quick dry-run check on my current workspace and summarize the results.
+1. `claim_check` runs five deterministic checks (verbatim spans, numbers, labelled values, polarity, and hedging strength) on the claim and source text.
+2. `claim_bind` links check results to REP v1 evidence IDs produced by `dsh-doc-anchor` or `dsh-cite-verify` when `dsh-research-core` is mounted.
+3. `claim_report` renders checked claims as a Markdown summary table and a SARIF 2.1.0 report.
 
-### Install from DSH Desktop Marketplace
+## Commands, Tools & UI
 
-Browse all PerryLink plugins inside DSH Desktop: **Marketplace -> Sources -> Add Source -> paste** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **-> Select**. Installation still goes through npm identity verification and your confirmation.
+| Tool | Purpose |
+| :--- | :--- |
+| `claim_check` | Deterministically checks verbatim spans, numbers, labelled values, negation polarity, and hedging strength |
+| `claim_bind` | Binds claim verification results to existing `doc_anchor` or `cite_verify` REP v1 evidence items |
+| `claim_report` | Exports structured Markdown and SARIF 2.1.0 claim-verification reports |
 
-## Capabilities
+## Configuration
 
-- **Declared Capabilities**: `tools:register`
-- **DSH 0.4.0-rc.1 Ready**: Uses Cordis 4.x lifecycle management, cancellation propagation, and strict schema validation.
+Tool parameter schemas, normalization thresholds, and REP integration options are documented in [docs/configuration.md](docs/configuration.md).
 
-## Permissions & Security Boundary
+## Security Boundaries, Permissions & Known Limitations
 
-- **Declared Capabilities**: `tools:register`
-- **Local-First Execution**: Runs inside your local DeepSeek Harness runtime with zero telemetry sent to PerryLink.
-- **Compatibility**: DeepSeek Harness `>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`, Node.js `>=24.9.0 <25 || >=26.13.1`.
+- **Offline & deterministic**: Runs purely locally with zero network requests and zero LLM calls.
+- **Strict evidence bar**: Semantic paraphrases without matching verbatim spans or literals are intentionally reported as `insufficient`, never upgraded to `supported`.
+- **Scope**: Verifies fidelity between a claim and its provided source passage; it does not evaluate whether the source itself is scientifically valid.
+
+## Compatibility
+
+DeepSeek Harness `>=0.4.0-rc.1 <0.5.0-0` (adapted for `0.4.1-alpha.1` PTC default mode) · Node.js `^24.22.3 || >=26.13.1` · OS: Windows / macOS / Linux · License: Apache-2.0.
+
+## Extensions & Advanced Usage
+
+- **End-to-end evidence chain**: Combine `dsh-doc-anchor` (anchored spans), `dsh-cite-verify` (bibliographic verification), and `claim_bind` + `claim_report` to produce an auditable SARIF gate for manuscript review.
+
+## FAQ
+
+- **Why did a reasonable summary return `insufficient`?** `claim_check` is intentionally deterministic and byte-level; paraphrases lacking verbatim spans or exact values are flagged `insufficient` for human review.
+- **Can `claim_check` run without `dsh-research-core`?** Yes. `claim_check` works standalone; mounting `dsh-research-core` enables REP v1 evidence binding and sealing.
+
+## Ecosystem & Interoperability
+
+`dsh-claim-verify` is included in `dsh-research-pack` and integrates natively with `dsh-doc-anchor`, `dsh-cite-verify`, and `dsh-research-core`. See [docs/family.md](docs/family.md) for all plugins.
 
 ## Development & License
 
 ```bash
 pnpm install
 pnpm test
+pnpm build
 ```
 
-Released under the Apache-2.0 License.
+Licensed under the [Apache-2.0 License](LICENSE). Community plugin, not affiliated with DeepSeek.
